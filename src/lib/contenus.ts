@@ -156,9 +156,16 @@ export type SiteTexteCle = (typeof SITE_TEXTES)[number]["cle"];
 export type SiteTextes = Record<SiteTexteCle, string>;
 
 export async function getSiteTextes(): Promise<SiteTextes> {
-  const rows = await prisma.siteTexte.findMany();
-  const map = new Map(rows.map((r) => [r.cle, r.valeur]));
-  return Object.fromEntries(
-    SITE_TEXTES.map((t) => [t.cle, map.get(t.cle) ?? t.defaut])
-  ) as SiteTextes;
+  const defauts = Object.fromEntries(SITE_TEXTES.map((t) => [t.cle, t.defaut])) as SiteTextes;
+  try {
+    const rows = await prisma.siteTexte.findMany();
+    const map = new Map(rows.map((r) => [r.cle, r.valeur]));
+    return Object.fromEntries(
+      SITE_TEXTES.map((t) => [t.cle, map.get(t.cle) ?? t.defaut])
+    ) as SiteTextes;
+  } catch {
+    // Pendant le build Docker, la base n'est pas accessible : on retombe sur
+    // les textes par défaut sans faire échouer la compilation.
+    return defauts;
+  }
 }

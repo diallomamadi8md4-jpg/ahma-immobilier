@@ -2,6 +2,11 @@ import { Navbar } from "@/components/public/navbar";
 import { Footer } from "@/components/public/footer";
 import { CompareBar } from "@/components/public/compare-bar";
 
+// Les textes du site sont éditables depuis l'administration : on rend les pages
+// publiques dynamiques pour toujours afficher la dernière version et pour que
+// le build Docker n'ait pas besoin d'accéder à la base de données.
+export const dynamic = "force-dynamic";
+
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
