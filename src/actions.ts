@@ -6,6 +6,7 @@ import { destroySession, getSession } from "@/lib/session";
 import prisma from "@/lib/prisma";
 import { parseArray } from "@/lib/utils";
 import { notifyNouveauxBiens } from "@/lib/alertes";
+import { SITE_TEXTES, getParametresDefaut } from "@/lib/contenus";
 
 export async function logoutAction() {
   await destroySession();
@@ -26,6 +27,16 @@ function dateOrNow(f: FormData, k: string): Date {
   return isNaN(d.getTime()) ? new Date() : d;
 }
 
+/** Équipements cochés dans la liste gérée + saisie libre éventuelle. */
+function equipementsFromForm(f: FormData): string[] {
+  const coches = f.getAll("equipements").map((v) => String(v).trim()).filter(Boolean);
+  const libres = str(f, "equipementsAutres")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return Array.from(new Set([...coches, ...libres]));
+}
+
 // ---------- Biens ----------
 const DEFAULT_PHOTOS: Record<string, string[]> = {
   villa: ["/images/properties/villa-moderne.webp"],
@@ -43,10 +54,7 @@ export async function createBienAction(formData: FormData) {
     if (!proprietaire) throw new Error("Le propriétaire sélectionné n'existe pas.");
   }
 
-  const equipements = str(formData, "equipements")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const equipements = equipementsFromForm(formData);
 
   const bien = await prisma.bien.create({
     data: {
@@ -316,10 +324,7 @@ export async function updateBienAction(formData: FormData) {
     if (!proprietaire) throw new Error("Le propriétaire sélectionné n'existe pas.");
   }
 
-  const equipements = str(formData, "equipements")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const equipements = equipementsFromForm(formData);
 
   await prisma.bien.update({
     where: { id },
@@ -347,3 +352,243 @@ export async function updateBienAction(formData: FormData) {
   revalidatePath("/admin/biens");
   redirect("/admin/biens");
 }
+
+// ---------- Contenus : quartiers, listes, textes, médiathèque ----------
+
+async function requireAdmin() {
+  const session = await getSession();
+  if (!session) throw new Error("UNAUTHORIZED");
+  return session;
+}
+
+const slugify = (v: string) =>
+  v
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+
+function revalidateContenus() {
+  revalidatePath("/");
+  revalidatePath("/biens");
+  revalidatePath("/carte");
+  revalidatePath("/estimer");
+  revalidatePath("/contact");
+  revalidatePath("/admin/contenus/quartiers");
+  revalidatePath("/admin/contenus/listes");
+  revalidatePath("/admin/contenus/textes");
+  revalidatePath("/admin/contenus/photos");
+}
+
+export async function createQuartierAction(formData: FormData) {
+  await requireAdmin();
+  const nom = str(formData, "nom");
+  if (nom.length < 2 || nom.length > 80) throw new Error("Le nom du quartier doit contenir 2 à 80 caractères.");
+
+  const count = await prisma.quartier.count();
+  await prisma.quartier.upsert({
+    where: { nom },
+    update: { actif: true },
+    create: {
+      nom: nom.slice(0, 80),
+      description: str(formData, "description") || null,
+      image: str(formData, "image") || null,
+      ordre: count,
+    },
+  });
+  revalidateContenus();
+}
+
+export async function updateQuartierAction(formData: FormData) {
+  await requireAdmin();
+  const id = num(formData, "id");
+  if (!id) throw new Error("Quartier introuvable.");
+  const nom = str(formData, "nom");
+  if (nom.length < 2 || nom.length > 80) throw new Error("Le nom du quartier doit contenir 2 à 80 caractères.");
+
+  await prisma.quartier.update({
+    where: { id },
+    data: {
+      nom: nom.slice(0, 80),
+      description: str(formData, "description") || null,
+      image: str(formData, "image") || null,
+      ordre: num(formData, "ordre") ?? 0,
+      actif: formData.get("actif") === "on",
+    },
+  });
+  revalidateContenus();
+}
+
+export async function deleteQuartierAction(formData: FormData) {
+  await requireAdmin();
+  const id = num(formData, "id");
+  if (!id) return;
+  await prisma.quartier.delete({ where: { id } });
+  revalidateContenus();
+}
+
+/** Importe les quartiers déjà saisis librement sur des biens. */
+export async function importQuartiersFromBiensAction() {
+  await requireAdmin();
+  const [biens, geres] = await Promise.all([
+    prisma.bien.findMany({ select: { quartier: true } }),
+    prisma.quartier.findMany({ select: { nom: true } }),
+  ]);
+  const connus = new Set(geres.map((q) => q.nom.toLowerCase()));
+  const noms = Array.from(
+    new Set(biens.map((b) => b.quartier.trim()).filter((n) => n.length >= 2))
+  );
+  let ordre = geres.length;
+  for (const nom of noms) {
+    if (connus.has(nom.toLowerCase())) continue;
+    await prisma.quartier.create({ data: { nom: nom.slice(0, 80), ordre: ordre++ } });
+    connus.add(nom.toLowerCase());
+  }
+  revalidateContenus();
+}
+
+export async function createParametreAction(formData: FormData) {
+  await requireAdmin();
+  const categorie = str(formData, "categorie");
+  if (categorie !== "type_bien" && categorie !== "equipement") throw new Error("Catégorie invalide.");
+
+  const saisie = str(formData, "valeur");
+  if (saisie.length < 2) throw new Error("La valeur doit contenir au moins 2 caractères.");
+
+  const valeur = categorie === "type_bien" ? slugify(saisie) : saisie.slice(0, 60);
+  if (!valeur) throw new Error("Valeur invalide.");
+
+  // À la première personnalisation, on matérialise les valeurs par défaut
+  // pour que l'administrateur puisse aussi les modifier ou les désactiver.
+  const existants = await prisma.parametre.count({ where: { categorie } });
+  if (existants === 0) {
+    for (const defaut of getParametresDefaut(categorie)) {
+      await prisma.parametre.upsert({
+        where: { categorie_valeur: { categorie, valeur: defaut.valeur } },
+        update: {},
+        create: {
+          categorie,
+          valeur: defaut.valeur,
+          libelle: defaut.libelle,
+          ordre: defaut.ordre,
+          actif: true,
+        },
+      });
+    }
+  }
+
+  const count = await prisma.parametre.count({ where: { categorie } });
+  await prisma.parametre.upsert({
+    where: { categorie_valeur: { categorie, valeur } },
+    update: { actif: true, libelle: categorie === "type_bien" ? saisie.slice(0, 60) : valeur },
+    create: {
+      categorie,
+      valeur,
+      libelle: categorie === "type_bien" ? saisie.slice(0, 60) : valeur,
+      ordre: count,
+    },
+  });
+  revalidateContenus();
+}
+
+export async function toggleParametreAction(formData: FormData) {
+  await requireAdmin();
+  const id = num(formData, "id");
+  if (!id) return;
+  const current = await prisma.parametre.findUnique({ where: { id } });
+  if (!current) return;
+  await prisma.parametre.update({ where: { id }, data: { actif: !current.actif } });
+  revalidateContenus();
+}
+
+export async function deleteParametreAction(formData: FormData) {
+  await requireAdmin();
+  const id = num(formData, "id");
+  if (!id) return;
+  await prisma.parametre.delete({ where: { id } });
+  revalidateContenus();
+}
+
+export async function saveSiteTextesAction(formData: FormData) {
+  await requireAdmin();
+  for (const texte of SITE_TEXTES) {
+    const valeur = str(formData, `texte_${texte.cle}`);
+    await prisma.siteTexte.upsert({
+      where: { cle: texte.cle },
+      update: { valeur },
+      create: { cle: texte.cle, valeur },
+    });
+  }
+  revalidateContenus();
+}
+
+export async function addMediaPhotosAction(formData: FormData) {
+  await requireAdmin();
+  const files = formData
+    .getAll("photos")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+  for (const file of files) {
+    if (!file.type.startsWith("image/")) continue;
+    if (file.size > 8 * 1024 * 1024) continue; // 8 Mo maximum
+    await prisma.photoUpload.create({
+      data: {
+        bienId: null,
+        nom: file.name.slice(0, 120),
+        contentType: file.type,
+        data: Buffer.from(await file.arrayBuffer()),
+      },
+    });
+  }
+  revalidateContenus();
+}
+
+export async function deleteMediaPhotoAction(formData: FormData) {
+  await requireAdmin();
+  const id = num(formData, "id");
+  if (!id) return;
+  const photo = await prisma.photoUpload.findUnique({ where: { id } });
+  if (!photo || photo.bienId !== null) return;
+  await prisma.photoUpload.delete({ where: { id } });
+  revalidateContenus();
+}
+
+export async function addBienPhotosFromLibraryAction(formData: FormData) {
+  await requireAdmin();
+  const bienId = num(formData, "bienId");
+  const ids = formData
+    .getAll("photoIds")
+    .map((v) => Number(v))
+    .filter((v) => Number.isInteger(v) && v > 0);
+  if (!bienId || ids.length === 0) return;
+
+  const bien = await prisma.bien.findUnique({ where: { id: bienId } });
+  if (!bien) throw new Error("Bien introuvable.");
+
+  const existing = parseArray(bien.photos);
+  const ajouts: string[] = [];
+  for (const photoId of ids) {
+    const source = await prisma.photoUpload.findUnique({ where: { id: photoId } });
+    if (!source) continue;
+    const copie = await prisma.photoUpload.create({
+      data: {
+        bienId,
+        nom: source.nom,
+        contentType: source.contentType,
+        data: source.data,
+      },
+    });
+    ajouts.push(`/api/photos/${copie.id}`);
+  }
+
+  if (ajouts.length > 0) {
+    await prisma.bien.update({
+      where: { id: bienId },
+      data: { photos: JSON.stringify([...existing, ...ajouts]) },
+    });
+  }
+  revalidateBien(bienId);
+  revalidateContenus();
+}
+

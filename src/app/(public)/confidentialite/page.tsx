@@ -25,7 +25,7 @@ export default function ConfidentialitePage() {
         </section>
         <section>
           <h2 className="font-display text-lg font-bold text-ink-900 dark:text-white">Vos droits</h2>
-          <p className="mt-2">Vous pouvez demander l&apos;accès, la rectification ou la suppression de vos données en écrivant à <a className="text-brand-600 hover:underline" href="mailto:contact@ahma-immobilier.ci">contact@ahma-immobilier.ci</a>.</p>
+          <p className="mt-2">Vous pouvez demander l&apos;accès, la rectification ou la suppression de vos données en écrivant à <a className="text-brand-600 hover:underline" href="mailto:diallomamadi8md4@gmail.com">diallomamadi8md4@gmail.com</a>.</p>
         </section>
         <section>
           <h2 className="font-display text-lg font-bold text-ink-900 dark:text-white">Cookies</h2>

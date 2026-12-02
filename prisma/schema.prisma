@@ -81,11 +81,43 @@ model Bien {
 /// à un redéploiement (filesystem éphémère sur les hébergeurs cloud).
 model PhotoUpload {
   id          Int      @id @default(autoincrement())
-  bienId      Int
+  bienId      Int? // null = image de la médiathèque (non rattachée à un bien)
+  nom         String?
   contentType String
   data        Bytes
   createdAt   DateTime @default(now())
-  bien        Bien     @relation(fields: [bienId], references: [id], onDelete: Cascade)
+  bien        Bien?    @relation(fields: [bienId], references: [id], onDelete: Cascade)
+}
+
+/// Référentiel des quartiers géré depuis l'administration.
+model Quartier {
+  id          Int      @id @default(autoincrement())
+  nom         String   @unique
+  description String?
+  image       String? // URL publique ou /api/photos/{id}
+  ordre       Int      @default(0)
+  actif       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+/// Liste paramétrable (types de biens, équipements…).
+model Parametre {
+  id        Int      @id @default(autoincrement())
+  categorie String // type_bien | equipement
+  valeur    String
+  libelle   String?
+  ordre     Int      @default(0)
+  actif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([categorie, valeur])
+}
+
+/// Texte éditable du site public (clé / valeur).
+model SiteTexte {
+  cle       String   @id
+  valeur    String
+  updatedAt DateTime @updatedAt
 }
 
 /// Recherche enregistrée par un visiteur ou un client, avec alerts « nouveau bien ».

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { notifierMessageContact } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 
@@ -30,6 +31,8 @@ export async function POST(req: NextRequest) {
         contenu: contenu.slice(0, 3000),
       },
     });
+
+    await notifierMessageContact(message);
 
     return NextResponse.json({ ok: true, reference: `M-${String(message.id).padStart(5, "0")}` }, { status: 201 });
   } catch {

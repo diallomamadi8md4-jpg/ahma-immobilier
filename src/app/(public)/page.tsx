@@ -24,14 +24,16 @@ import { HomeSearch } from "@/components/public/home-search";
 import { LinkButton } from "@/components/ui/link-button";
 import { buttonVariants } from "@/components/ui/button";
 import { cn, formatNumber, parseArray } from "@/lib/utils";
+import { getQuartiersPublics, getSiteTextes } from "@/lib/contenus";
 
 export const revalidate = 0;
 
 async function getHomeData() {
-  const [biens, nbLocataires, nbContrats] = await Promise.all([
+  const [biens, nbLocataires, nbContrats, quartiers] = await Promise.all([
     prisma.bien.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.locataire.count(),
     prisma.contrat.count(),
+    getQuartiersPublics(),
   ]);
 
   // Les biens disponibles passent en avant, sans masquer le reste du catalogue.
@@ -77,7 +79,7 @@ async function getHomeData() {
     nbDisponibles: biens.filter((b) => b.statut === "disponible").length,
     nbLocataires,
     nbContrats,
-    quartiers: Array.from(new Set(biens.map((b) => b.quartier))).sort(),
+    quartiers,
   };
 }
 
@@ -105,8 +107,8 @@ const SERVICES = [
 ];
 
 export default async function HomePage() {
-  const { featured, totalBiens, nbDisponibles, nbLocataires, nbContrats, quartiers } =
-    await getHomeData();
+  const [{ featured, totalBiens, nbDisponibles, nbLocataires, nbContrats, quartiers }, textes] =
+    await Promise.all([getHomeData(), getSiteTextes()]);
 
   const stats = [
     { v: `${totalBiens}`, l: "Biens sous gestion" },
@@ -131,9 +133,9 @@ export default async function HomePage() {
             </span>
 
             <h1 className="section-title mt-7 text-4xl font-semibold leading-[1.1] sm:text-5xl lg:text-[3.5rem]">
-              Votre patrimoine immobilier,{" "}
+              {textes.accueil_hero_titre}{" "}
               <span className="relative whitespace-nowrap text-gold-300">
-                entre de bonnes mains
+                {textes.accueil_hero_accent}
                 <svg className="absolute -bottom-2 left-0 h-2 w-full text-gold-500/60" viewBox="0 0 200 8" fill="none" preserveAspectRatio="none" aria-hidden="true">
                   <path d="M2 5.5C50 1.5 150 1.5 198 5.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
                 </svg>
@@ -141,8 +143,7 @@ export default async function HomePage() {
             </h1>
 
             <p className="mt-7 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
-              Gestion locative, vente et suivi comptable : Ahma Immobilier prend soin de
-              chaque détail, avec la rigueur et la transparence d&apos;une agence haut de gamme.
+              {textes.accueil_hero_texte}
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
@@ -444,8 +445,8 @@ export default async function HomePage() {
               <Phone className="h-4 w-4" /> +225 07 12 27 57 13
             </a>
           </div>
-          <a href="mailto:contact@ahma-immobilier.ci" className="relative mt-5 inline-block text-sm text-white/60 underline-offset-4 hover:text-white hover:underline">
-            contact@ahma-immobilier.ci
+          <a href="mailto:diallomamadi8md4@gmail.com" className="relative mt-5 inline-block text-sm text-white/60 underline-offset-4 hover:text-white hover:underline">
+            diallomamadi8md4@gmail.com
           </a>
         </div>
       </section>

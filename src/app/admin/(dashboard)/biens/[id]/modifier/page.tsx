@@ -7,13 +7,10 @@ import { Field } from "@/components/ui/field";
 import { LinkButton } from "@/components/ui/link-button";
 import { Button } from "@/components/ui/button";
 import { parseArray } from "@/lib/utils";
+import { getParametres, libelleType } from "@/lib/contenus";
 
 export const dynamic = "force-dynamic";
 
-const TYPES = [
-  ["villa", "Villa"], ["appartement", "Appartement"], ["bureau", "Bureau"],
-  ["terrain", "Terrain"], ["commerce", "Local commercial"], ["magasin", "Magasin"],
-];
 const STATUTS = [
   ["disponible", "Disponible"], ["loue", "Loué"], ["reserve", "Réservé"], ["maintenance", "En maintenance"],
 ];
@@ -26,11 +23,21 @@ export default async function ModifierBienPage({ params }: { params: { id: strin
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const [bien, proprietaires] = await Promise.all([
+  const [bien, proprietaires, quartiers, types, equipements] = await Promise.all([
     prisma.bien.findUnique({ where: { id } }),
     prisma.proprietaire.findMany({ orderBy: { nom: "asc" } }),
+    prisma.quartier.findMany({ orderBy: [{ ordre: "asc" }, { nom: "asc" }], select: { nom: true } }),
+    getParametres("type_bien"),
+    getParametres("equipement"),
   ]);
   if (!bien) notFound();
+
+  const nomsQuartiers = quartiers.map((q) => q.nom);
+  if (bien.quartier && !nomsQuartiers.includes(bien.quartier)) nomsQuartiers.unshift(bien.quartier);
+
+  const equipementsBien = parseArray(bien.equipements);
+  const valeursGerees = new Set(equipements.map((e) => e.valeur));
+  const equipementsAutres = equipementsBien.filter((e) => !valeursGerees.has(e));
 
   return (
     <>
@@ -45,13 +52,26 @@ export default async function ModifierBienPage({ params }: { params: { id: strin
             <input name="titre" required defaultValue={bien.titre} className="input-base" />
           </Field>
           <Field label="Type *">
-            <select name="type" defaultValue={bien.type} className="input-base">{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <select name="type" defaultValue={bien.type} className="input-base">
+              {types.map((t) => (
+                <option key={t.valeur} value={t.valeur}>{libelleType(t.valeur, types)}</option>
+              ))}
+              {!types.some((t) => t.valeur === bien.type) && (
+                <option value={bien.type}>{bien.type}</option>
+              )}
+            </select>
           </Field>
           <Field label="Statut">
             <select name="statut" defaultValue={bien.statut} className="input-base">{STATUTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </Field>
           <Field label="Quartier *">
-            <input name="quartier" required defaultValue={bien.quartier} className="input-base" />
+            {nomsQuartiers.length > 0 ? (
+              <select name="quartier" required defaultValue={bien.quartier} className="input-base">
+                {nomsQuartiers.map((q) => <option key={q} value={q}>{q}</option>)}
+              </select>
+            ) : (
+              <input name="quartier" required defaultValue={bien.quartier} className="input-base" />
+            )}
           </Field>
           <Field label="Adresse">
             <input name="adresse" defaultValue={bien.adresse ?? ""} className="input-base" />
@@ -88,8 +108,27 @@ export default async function ModifierBienPage({ params }: { params: { id: strin
           <Field label="Couleur d&apos;accent">
             <select name="accent" defaultValue={bien.accent} className="input-base">{ACCENTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </Field>
-          <Field label="Équipements" hint="Séparés par des virgules" className="sm:col-span-2">
-            <input name="equipements" defaultValue={parseArray(bien.equipements).join(", ")} className="input-base" />
+          <Field label="Équipements" hint="Cochez les équipements présents ; complétez si besoin." className="sm:col-span-2">
+            <div className="grid gap-2 rounded-xl border border-surface p-3 sm:grid-cols-2">
+              {equipements.map((e) => (
+                <label key={e.valeur} className="flex items-center gap-2 text-sm text-ink-700 dark:text-ink-200">
+                  <input
+                    type="checkbox"
+                    name="equipements"
+                    value={e.valeur}
+                    defaultChecked={equipementsBien.includes(e.valeur)}
+                    className="h-4 w-4 rounded border-surface"
+                  />
+                  {e.libelle ?? e.valeur}
+                </label>
+              ))}
+            </div>
+            <input
+              name="equipementsAutres"
+              defaultValue={equipementsAutres.join(", ")}
+              placeholder="Autre équipement, séparé par des virgules"
+              className="input-base mt-2"
+            />
           </Field>
           <Field label="Description" className="sm:col-span-2">
             <textarea name="description" rows={4} defaultValue={bien.description ?? ""} className="input-base resize-none" />

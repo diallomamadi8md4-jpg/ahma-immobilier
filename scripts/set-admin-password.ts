@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 
-const email = process.env.ADMIN_EMAIL ?? "admin@ahma-immobilier.ci";
+const email = process.env.ADMIN_EMAIL ?? "diallomamadi8md4@gmail.com";
 const password = process.env.ADMIN_PASSWORD;
 
 if (!password || password.length < 10) {

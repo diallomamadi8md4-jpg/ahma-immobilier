@@ -15,7 +15,7 @@ export default function MentionsLegalesPage() {
           <h2 className="font-display text-lg font-bold text-ink-900 dark:text-white">Éditeur du site</h2>
           <p className="mt-2">
             Ahma Immobilier — agence de gestion immobilière sise à Cocody Riviera 2, Abidjan,
-            Côte d&apos;Ivoire. Contact : <a className="text-brand-600 hover:underline" href="mailto:contact@ahma-immobilier.ci">contact@ahma-immobilier.ci</a> · +225 07 12 27 57 13.
+            Côte d&apos;Ivoire. Contact : <a className="text-brand-600 hover:underline" href="mailto:diallomamadi8md4@gmail.com">diallomamadi8md4@gmail.com</a> · +225 07 12 27 57 13.
           </p>
         </section>
         <section>

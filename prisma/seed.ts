@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
-const ADMIN_EMAIL = "admin@ahma-immobilier.ci";
+const ADMIN_EMAIL = "diallomamadi8md4@gmail.com";
 const ADMIN_PASSWORD = "Ahma@Gestion2026!";
 
 function monthKey(d: Date) {

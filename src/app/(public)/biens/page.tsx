@@ -7,6 +7,7 @@ import { BIEN_TYPE_LABEL, parseArray } from "@/lib/utils";
 import { criteriaToQuery, matchBien, parseCriteria, sortBiens, type SearchCriteria } from "@/lib/search";
 import { SaveSearch } from "@/components/public/save-search";
 import type { CardBien } from "@/components/public/property-card";
+import { getQuartiersPublics } from "@/lib/contenus";
 
 export const revalidate = 0;
 
@@ -35,8 +36,10 @@ export default async function BiensPage({
   searchParams: { [k: string]: string | string[] | undefined };
 }) {
   const criteres = parseCriteria(searchParams);
-  const tous = await prisma.bien.findMany({ orderBy: { createdAt: "desc" } });
-  const quartiers = Array.from(new Set(tous.map((b) => b.quartier))).sort();
+  const [tous, quartiers] = await Promise.all([
+    prisma.bien.findMany({ orderBy: { createdAt: "desc" } }),
+    getQuartiersPublics(),
+  ]);
   const biens = sortBiens(tous.filter((b) => matchBien(b, criteres)), criteres.tri);
 
   const cards: CardBien[] = biens.map((b) => ({

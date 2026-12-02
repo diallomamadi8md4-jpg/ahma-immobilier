@@ -4,12 +4,13 @@
  * de l'application — l'envoi d'email est simplement ignoré.
  */
 export async function sendMail({
-  to, subject, html, text,
+  to, subject, html, text, replyTo,
 }: {
   to: string;
   subject: string;
   html: string;
   text?: string;
+  replyTo?: string;
 }): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return false;
@@ -27,6 +28,7 @@ export async function sendMail({
         subject,
         html,
         text: text ?? html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+        ...(replyTo ? { reply_to: replyTo } : {}),
       }),
       cache: "no-store",
     });

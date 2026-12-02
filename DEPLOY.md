@@ -23,6 +23,8 @@ InfinityFree (offre gratuite) exécute uniquement du PHP : ni Node.js, ni `npm r
 - Photos d’administration stockées en base (`PhotoUpload`) et servies via `/api/photos/[id]` : elles survivent aux redémarrages.
 - `sitemap.xml` généré à la demande (aucun accès base au build).
 - `npm run admin:password` : changement du mot de passe admin avant mise en ligne.
+- `/admin/contenus` : quartiers, médiathèque photos, types & équipements, textes du site.
+- Notifications email des messages du site via Resend (`RESEND_API_KEY` + `CONTACT_EMAIL`).
 
 ## Déploiement recommandé : Render + Neon (gratuit)
 

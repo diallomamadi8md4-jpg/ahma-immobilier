@@ -184,7 +184,7 @@ export default async function BienDetailPage({ params }: { params: { id: string 
                         Contactez-nous pour être informé des prochaines disponibilités.
                       </p>
                       <a
-                        href={`mailto:contact@ahma-immobilier.ci?subject=Disponibilité - ${encodeURIComponent(bien.titre)}`}
+                        href={`mailto:diallomamadi8md4@gmail.com?subject=Disponibilité - ${encodeURIComponent(bien.titre)}`}
                         className="mt-4 block"
                       >
                         <Button variant="outline" size="sm" className="w-full">Nous contacter</Button>

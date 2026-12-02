@@ -65,8 +65,8 @@ export function Navbar() {
             <a href="tel:+2250712275713" className="inline-flex items-center gap-1.5 transition hover:text-white">
               <Phone className="h-3 w-3" /> +225 07 12 27 57 13
             </a>
-            <a href="mailto:contact@ahma-immobilier.ci" className="inline-flex items-center gap-1.5 transition hover:text-white">
-              <Mail className="h-3 w-3" /> contact@ahma-immobilier.ci
+            <a href="mailto:diallomamadi8md4@gmail.com" className="inline-flex items-center gap-1.5 transition hover:text-white">
+              <Mail className="h-3 w-3" /> diallomamadi8md4@gmail.com
             </a>
           </div>
         </div>

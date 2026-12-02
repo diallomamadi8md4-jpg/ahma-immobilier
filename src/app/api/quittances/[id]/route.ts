@@ -46,7 +46,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   doc.fillColor(GOLD).rect(0, 120, W, 6).fill();
   doc.fillColor("#ffffff").fontSize(24).font("Helvetica-Bold").text("AHMA IMMOBILIER", 50, 42);
   doc.fontSize(9).font("Helvetica").fillColor("#dceee4").text("Gestion locative premium  ·  Abidjan, Côte d'Ivoire", 50, 74);
-  doc.fillColor("#f5c85a").text("contact@ahma-immobilier.ci   ·   +225 07 12 27 57 13", 50, 90);
+  doc.fillColor("#f5c85a").text("diallomamadi8md4@gmail.com   ·   +225 07 12 27 57 13", 50, 90);
 
   // Numéro de quittance (à droite)
   doc.fillColor("#ffffff").fontSize(9).font("Helvetica-Bold").text("QUITTANCE N°", W - 220, 44, { width: 170, align: "right" });

@@ -155,7 +155,7 @@ export function AdminComptes({ admins, currentId }: { admins: AdminItem[]; curre
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="admin@ahma-immobilier.ci"
+                placeholder="diallomamadi8md4@gmail.com"
                 className="input-base"
               />
             </Field>

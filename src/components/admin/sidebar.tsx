@@ -20,6 +20,11 @@ import {
   Globe,
   ShieldCheck,
   UserCog,
+  LayoutTemplate,
+  MapPin,
+  Images,
+  ListChecks,
+  Type,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { LogoutButton } from "./logout-button";
@@ -37,6 +42,11 @@ export const ADMIN_NAV = [
   { href: "/admin/messagerie", label: "Messagerie interne", icon: MessagesSquare },
   { href: "/admin/alertes", label: "Alertes & recherches", icon: BellRing },
   { href: "/admin/signalements", label: "Signalements", icon: Wrench },
+  { href: "/admin/contenus", label: "Vue d'ensemble", icon: LayoutTemplate, exact: true },
+  { href: "/admin/contenus/quartiers", label: "Quartiers", icon: MapPin },
+  { href: "/admin/contenus/photos", label: "Médiathèque", icon: Images },
+  { href: "/admin/contenus/listes", label: "Types & équipements", icon: ListChecks },
+  { href: "/admin/contenus/textes", label: "Textes du site", icon: Type },
   { href: "/admin/comptes", label: "Comptes administrateurs", icon: ShieldCheck },
   { href: "/admin/mon-compte", label: "Mon compte", icon: UserCog },
   { href: "/api/export/biens", label: "Exporter les biens", icon: Download },
@@ -53,6 +63,16 @@ const NAV_GROUPS = [
   {
     label: "Relation client",
     items: group("/admin/visites", "/admin/messages", "/admin/messagerie", "/admin/alertes", "/admin/signalements"),
+  },
+  {
+    label: "Contenus",
+    items: group(
+      "/admin/contenus",
+      "/admin/contenus/quartiers",
+      "/admin/contenus/photos",
+      "/admin/contenus/listes",
+      "/admin/contenus/textes"
+    ),
   },
   { label: "Administration", items: group("/admin/comptes", "/admin/mon-compte") },
   { label: "Outils", items: group("/api/export/biens") },

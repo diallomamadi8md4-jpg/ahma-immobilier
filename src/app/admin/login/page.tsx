@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@ahma-immobilier.ci");
+  const [email, setEmail] = useState("diallomamadi8md4@gmail.com");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -96,7 +96,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="input-base"
-                placeholder="admin@ahma-immobilier.ci"
+                placeholder="diallomamadi8md4@gmail.com"
               />
             </div>
             <div>

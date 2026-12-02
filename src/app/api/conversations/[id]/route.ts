@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActor } from "@/lib/actor";
 import { canAccessConversation, participantWhere } from "@/lib/messagerie";
+import { notifierMessageInterne } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,7 +53,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 
     const id = Number(params.id);
     if (!Number.isInteger(id)) return NextResponse.json({ error: "Conversation invalide." }, { status: 400 });
-    if (!(await canAccessConversation(id, actor))) {
+    const conversation = await canAccessConversation(id, actor);
+    if (!conversation) {
       return NextResponse.json({ error: "Accès refusé." }, { status: 404 });
     }
 
@@ -74,6 +76,14 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       });
       await tx.conversation.update({ where: { id }, data: { updatedAt: new Date() } });
       return created;
+    });
+
+    await notifierMessageInterne({
+      conversationId: id,
+      conversationSujet: conversation.sujet,
+      auteurNom: actor.nom,
+      auteurRole: actor.role,
+      contenu,
     });
 
     return NextResponse.json({ ok: true, id: message.id }, { status: 201 });

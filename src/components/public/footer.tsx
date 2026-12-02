@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { Mail, Phone, MapPin, ArrowUpRight } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { getSiteTextes } from "@/lib/contenus";
 
-export function Footer() {
+export async function Footer() {
+  const textes = await getSiteTextes();
+  const telHref = `tel:${textes.contact_telephone.replace(/[^+\d]/g, "")}`;
+
   return (
     <footer className="border-t border-surface bg-surface">
       <div className="container py-14">
@@ -10,8 +14,7 @@ export function Footer() {
           <div className="lg:col-span-1">
             <Logo />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-500 dark:text-ink-400">
-              Agence de gestion immobilière premium à Abidjan. Gestion locative,
-              ventes et suivi transparent pour propriétaires et locataires.
+              {textes.footer_texte}
             </p>
             <Link
               href="/#contact"
@@ -50,15 +53,15 @@ export function Footer() {
             <ul className="mt-4 space-y-3 text-sm text-ink-500 dark:text-ink-400">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 text-brand-500" />
-                <span>Cocody Riviera 2, Abidjan — Côte d&apos;Ivoire</span>
+                <span className="whitespace-pre-line">{textes.contact_adresse}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 text-brand-500" />
-                <span>+225 07 12 27 57 13</span>
+                <a href={telHref} className="hover:text-brand-600">{textes.contact_telephone}</a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 text-brand-500" />
-                <a href="mailto:contact@ahma-immobilier.ci" className="hover:text-brand-600">contact@ahma-immobilier.ci</a>
+                <a href={`mailto:${textes.contact_email}`} className="hover:text-brand-600">{textes.contact_email}</a>
               </li>
             </ul>
           </div>
