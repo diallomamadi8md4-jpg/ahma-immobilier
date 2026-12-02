@@ -44,6 +44,7 @@ InfinityFree (offre gratuite) exécute uniquement du PHP : ni Node.js, ni `npm r
    - `NEXT_PUBLIC_APP_URL` = l’URL publique finale (ex. `https://ahma-immobilier.onrender.com`) ;
    - `JWT_SECRET` est généré automatiquement par le blueprint ;
    - `RESEND_API_KEY` et `MAIL_FROM` sont facultatifs.
+   - Pour répondre aux messages depuis l’administration avec votre Gmail : `GMAIL_USER` (adresse Gmail) et `GMAIL_APP_PASSWORD` (mot de passe d’application Google, 16 caractères, à créer sur <https://myaccount.google.com/apppasswords>).
 4. Déployer. L’URL `https://<nom-du-service>.onrender.com` devient accessible.
 
 ### 3. Initialiser la base (une seule fois)

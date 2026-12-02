@@ -7,6 +7,7 @@ import prisma from "@/lib/prisma";
 import { parseArray } from "@/lib/utils";
 import { notifyNouveauxBiens } from "@/lib/alertes";
 import { SITE_TEXTES, getParametresDefaut } from "@/lib/contenus";
+import { gmailConfigured, sendViaGmail } from "@/lib/gmail";
 
 export async function logoutAction() {
   await destroySession();
@@ -308,6 +309,73 @@ export async function setMessageStatutAction(formData: FormData) {
   await prisma.message.update({ where: { id }, data: { statut } });
   revalidatePath("/admin/messages");
   revalidatePath("/admin");
+}
+
+const SUJETS_MESSAGE: Record<string, string> = {
+  location: "Recherche d'un bien à louer",
+  vente: "Projet d'achat",
+  gestion: "Gestion locative / propriétaire",
+  quittance: "Quittance ou paiement",
+  autre: "Votre demande",
+};
+
+const echapperMessage = (v: string) =>
+  v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
+/** Répond à un message du formulaire de contact depuis la boîte Gmail de l'agence. */
+export async function repondreMessageAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) throw new Error("UNAUTHORIZED");
+
+  const id = num(formData, "messageId");
+  const reponse = str(formData, "reponse");
+  if (!id) redirect("/admin/messages?envoi=erreur");
+  if (reponse.length < 2) redirect(`/admin/messages?envoi=vide#m-${id}`);
+
+  const message = await prisma.message.findUnique({ where: { id } });
+  if (!message) redirect("/admin/messages?envoi=erreur");
+
+  if (!gmailConfigured()) redirect(`/admin/messages?envoi=non-configure#m-${id}`);
+
+  const sujet = SUJETS_MESSAGE[message.sujet] ?? message.sujet;
+  const objet = `Re: ${sujet} — Ahma Immobilier`;
+  const texte = [
+    `Bonjour ${message.nom},`,
+    "",
+    reponse,
+    "",
+    "Bien cordialement,",
+    "Ahma Immobilier",
+    "",
+    "--- Votre message d'origine ---",
+    `Sujet : ${sujet}`,
+    message.contenu,
+  ].join("\n");
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#17312b">
+      <p>Bonjour ${echapperMessage(message.nom)},</p>
+      <div style="margin:16px 0;padding:14px 16px;border-left:3px solid #047857;background:#f0fdf9;white-space:pre-wrap">${echapperMessage(reponse)}</div>
+      <p>Bien cordialement,<br><strong>Ahma Immobilier</strong></p>
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0">
+      <p style="font-size:12px;color:#64748b">Votre message d'origine :</p>
+      <div style="font-size:13px;color:#475569;white-space:pre-wrap">${echapperMessage(message.contenu)}</div>
+    </div>`;
+
+  let envoye = false;
+  try {
+    envoye = await sendViaGmail({ to: message.email, subject: objet, text: texte, html });
+  } catch {
+    envoye = false;
+  }
+  if (!envoye) redirect(`/admin/messages?envoi=echec#m-${id}`);
+
+  await prisma.message.update({
+    where: { id },
+    data: { reponse, repondueLe: new Date(), statut: "traite" },
+  });
+  revalidatePath("/admin/messages");
+  revalidatePath("/admin");
+  redirect(`/admin/messages?envoi=ok#m-${id}`);
 }
 
 // ---------- Modification d'un bien ----------

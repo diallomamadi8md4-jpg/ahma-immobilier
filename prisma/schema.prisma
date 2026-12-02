@@ -197,14 +197,16 @@ model Signalement {
 }
 
 model Message {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   nom       String
   email     String
   telephone String?
   sujet     String
   contenu   String
-  statut    String   @default("nouveau") // nouveau | traite | archive
-  createdAt DateTime @default(now())
+  statut    String    @default("nouveau") // nouveau | traite | archive
+  reponse   String? // dernière réponse envoyée au client depuis l'administration
+  repondueLe DateTime?
+  createdAt DateTime  @default(now())
 }
 
 model Visite {
